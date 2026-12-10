@@ -1,4 +1,38 @@
-<html> 
-<h1> Esta es mi primera página con GitHub Pages </h1>
-<p>¡Gracias GitHub!</p>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El tesoro de Cortez</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="pantalla">
+    <!-- La escena se dibuja a 320x200 y se escala con píxeles nítidos, al estilo de las aventuras clásicas -->
+    <canvas id="escena" width="320" height="200"></canvas>
+
+    <div id="textos">
+      <p class="narracion" id="texto1">Bajo la luna del mar Caribe...</p>
+      <p class="narracion" id="texto2">...duerme una isla que ningún mapa se atreve a nombrar.</p>
+      <div id="titulo">
+        <span class="titulo-pequeno">El tesoro de</span>
+        <span class="titulo-grande">Cortez</span>
+      </div>
+      <!-- Logo del juego sobre la escena de la calavera -->
+      <div id="titulo2">
+        <span class="titulo-pequeno">El tesoro de</span>
+        <span class="titulo-grande">Cortez</span>
+      </div>
+      <p id="continuar">Pulsa una tecla o haz clic para continuar</p>
+    </div>
+
+    <div id="inicio">
+      <p>Haz clic para comenzar</p>
+      <small>(Esc o clic durante la intro para saltarla)</small>
+    </div>
+  </div>
+
+  <script src="js/musica.js"></script>
+  <script src="js/intro.js"></script>
+</body>
 </html>
