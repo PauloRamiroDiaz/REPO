@@ -117,6 +117,7 @@ func _etiqueta(texto: String, fuente: Font, tam: int, color: Color, borde := Col
 	var l := Label.new()
 	l.text = texto
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size = Vector2(320, tam * 1.6)
 	var ajustes := LabelSettings.new()
 	ajustes.font = fuente
@@ -133,7 +134,8 @@ func _etiqueta(texto: String, fuente: Font, tam: int, color: Color, borde := Col
 
 func _narracion(texto: String, y: float) -> Label:
 	var l := _etiqueta(texto, _fuente(true, false), 9, Color("#f3e6bd"))
-	l.position = Vector2(0, y)
+	l.position = Vector2(16, y)
+	l.size = Vector2(288, 30)
 	return l
 
 
