@@ -12,8 +12,6 @@ const HORIZONTE := 330.0
 const LUNA := Vector2(236, 252)
 
 var t := 0.0
-## Imagen de fondo de la intro. Si existe, la cámara baja por ella; si no, se dibuja la noche.
-var fondo: Texture2D
 var tormenta := 0.0       # 0 = noche despejada, 1 = cielo cubierto
 var escena := 1
 var flash_previo := 0.0   # destellos lejanos al final de la escena 1
@@ -86,9 +84,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if fondo:
-		_escena_imagen()
-	elif escena == 1:
+	if escena == 1:
 		_escena1()
 	else:
 		_escena2()
@@ -133,33 +129,6 @@ func _cueva(centro: Vector2, rx: float, ry: float) -> PackedVector2Array:
 func _suave(x: float) -> float:
 	x = clampf(x, 0, 1)
 	return x * x * (3 - 2 * x)
-
-
-# ---------- FONDO CON IMAGEN: la cámara baja y relampaguea ----------
-
-const BAJADA := 14.0  # segundos que tarda la cámara en llegar abajo
-
-func _escena_imagen() -> void:
-	var escala := W / fondo.get_width()
-	var alto := fondo.get_height() * escala
-	var cam_y := lerpf(0, maxf(0, alto - H), _suave(t / BAJADA))
-	draw_texture_rect(fondo, Rect2(0, -roundf(cam_y), W, alto), false)
-	# relámpagos sobre el cielo de la imagen
-	if t > 4 and t >= _rayo.proximo:
-		_nuevo_rayo()
-		_rayo.proximo = t + 3 + randf() * 4
-		for i in _rayo.camino.size():
-			_rayo.camino[i] = Vector2(80 + fposmod(_rayo.camino[i].x, 180), _rayo.camino[i].y * 0.8)
-		for i in _rayo.rama.size():
-			_rayo.rama[i] = Vector2(80 + fposmod(_rayo.rama[i].x, 180), _rayo.rama[i].y * 0.8)
-	var f := _brillo_rayo()
-	if f > 0:
-		draw_set_transform(Vector2(0, -roundf(cam_y)))
-		if f > 0.2:
-			draw_polyline(_rayo.camino, Color(1, 1, 1, f), 2)
-			draw_polyline(_rayo.rama, Color(1, 1, 1, f), 1)
-		draw_set_transform(Vector2.ZERO)
-		_rect(0, 0, W, H, Color(0.85, 0.92, 1, f * 0.45))
 
 
 # ---------- ESCENA 1: noche en calma ----------
