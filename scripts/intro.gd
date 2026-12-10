@@ -64,9 +64,9 @@ func _armar_escena() -> void:
 	_texto1 = _narracion("Bajo la luna del mar Caribe...", 28)
 	_texto2 = _narracion("...duerme una isla que ningún mapa se atreve a nombrar.", 44)
 	_titulo = _logo(24, 1.0)
-	_titulo2 = _logo(140, 0.75)
+	_titulo2 = _logo(156, 0.6)
 	_continuar = _etiqueta("Pulsa una tecla o haz clic para continuar", _fuente(false, false), 6, Color("#f3e6bd"))
-	_continuar.position = Vector2(0, 186)
+	_continuar.position = Vector2(0, 190)
 	for nodo in [_texto1, _texto2, _titulo, _titulo2, _continuar]:
 		nodo.modulate.a = 0.0
 	_negro = ColorRect.new()

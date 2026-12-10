@@ -48,6 +48,8 @@ var C := {
 	"pino": ["#070c0d", "#1f2c2e"],
 	"nube": ["#0b1518", "#8fa4ad"],
 	"lluvia": ["#3c5258", "#e8f2f5"],
+	"ojo": ["#070c0e", "#1c2a2e"],       # roca y casa: siguen oscuras con el relámpago (cuencas)
+	"bruma": ["#2a4244", "#e6f0f0"],
 }
 const MARCO := Color("#020304")  # el bosque del primer plano siempre es silueta
 
@@ -186,16 +188,42 @@ func _escena1() -> void:
 			_rect(LUNA.x - ancho / 2 + dx, y, ancho, 1, Color(0.96, 0.93, 0.78, (0.55 - (y - HORIZONTE) * 0.004) * (1 - tormenta)))
 		y += 2
 
-	_isla(HORIZONTE + 1, Color("#03040a"))
-	var fuego := 0.6 + 0.4 * sin(t * 13) * sin(t * 7.3)
-	_rect(96, HORIZONTE - 3, 2, 2, Color(1, (150 + 60 * fuego) / 255.0, 0.24, fuego))
-	_barco(lerpf(360, -60, t / 70.0), HORIZONTE + 4, Color("#02030a"))
+	_costa(HORIZONTE + 1, Color("#03040a"))
+	# el barco viene de mar adentro y se acerca a la costa (se mueve y crece)
+	var k := clampf(t / 26.0, 0, 1)
+	var esc := lerpf(0.75, 1.15, k)
+	draw_set_transform(Vector2(lerpf(350, 225, k), HORIZONTE + 4 - roundf(cam_y)), 0, Vector2(esc, esc))
+	_barco(0, 0, Color("#02030a"))
+	draw_set_transform(Vector2(0, -roundf(cam_y)))
 
 	draw_set_transform(Vector2.ZERO)
 	if tormenta > 0:
 		_rect(0, 0, W, H, Color(0.02, 0.03, 0.055, tormenta * 0.75))
 	if flash_previo > 0:
 		_rect(0, 0, W, H, Color(0.86, 0.9, 1, flash_previo))
+
+
+func _costa(base: float, c: Color) -> void:
+	# costa que entra desde la izquierda y sube en una elevación (morro) con pinos y una casa
+	_poligono([Vector2(0, base - 20), Vector2(14, base - 30), Vector2(30, base - 46), Vector2(44, base - 58), Vector2(56, base - 62),
+		Vector2(70, base - 58), Vector2(82, base - 46), Vector2(92, base - 40), Vector2(104, base - 26), Vector2(118, base - 16),
+		Vector2(136, base - 8), Vector2(156, base - 3), Vector2(172, base), Vector2(0, base)], c)
+	for p in [[18, base - 30, 14], [28, base - 44, 18], [38, base - 54, 16], [84, base - 44, 15], [96, base - 36, 12], [108, base - 22, 10]]:
+		_pino_silueta(p[0], p[1], p[2], c)
+	# casa en lo alto del morro, con una ventana encendida
+	_poligono([Vector2(48, base - 60), Vector2(66, base - 60), Vector2(66, base - 70), Vector2(48, base - 70)], c)
+	_poligono([Vector2(45, base - 69), Vector2(57, base - 78), Vector2(69, base - 69)], c)
+	var vela := 0.6 + 0.4 * sin(t * 9) * sin(t * 4.1)
+	_rect(52, base - 67, 2, 2, Color(1, (170 + 50 * vela) / 255.0, 0.3, vela))
+	# roca alta frente a la costa
+	_poligono([Vector2(176, base), Vector2(178, base - 14), Vector2(182, base - 24), Vector2(188, base - 29), Vector2(194, base - 27),
+		Vector2(198, base - 18), Vector2(201, base - 6), Vector2(204, base)], c)
+
+
+func _pino_silueta(x: float, y: float, h: float, c: Color) -> void:
+	for k in 3:
+		_poligono([Vector2(x, y - h + k * h / 4), Vector2(x - 2 - k * h / 9, y - h / 3 + k * h / 6), Vector2(x + 2 + k * h / 9, y - h / 3 + k * h / 6)], c)
+	_rect(x - 0.5, y - h / 3, 1, h / 3, c)
 
 
 func _isla(base: float, c: Color) -> void:
@@ -249,6 +277,7 @@ func _nuevo_rayo() -> void:
 
 func empezar_tormenta() -> void:
 	escena = 2
+	_t_inicio2 = t
 	_rayo.proximo = t + 1.2
 
 
@@ -267,40 +296,62 @@ func _escena2() -> void:
 		_nuevo_rayo()
 	_f = _brillo_rayo()
 	var f := _f
+	var k := clampf((t - _t_inicio2) / 28.0, 0, 1)  # avance del barco hacia la costa
 
+	# --- lo que se ve por el hueco del bosque (la "cara" de la calavera) ---
 	# cielo tormentoso
 	for i in C.cielo.size():
-		_rect(0, i * 30, W, 31, _col(C.cielo[i], f))
+		_rect(0, i * 24, W, 25, _col(C.cielo[i], f))
 	for i in 8:
 		var x := fmod(i * 61 + t * (5 + i % 3), W + 100) - 50
-		var y := 22.0 + (i % 4) * 12
+		var y := 20.0 + (i % 4) * 10
 		var c := Color(C.nube[0]).lerp(Color(C.nube[1]), f * 0.8)
-		_elipse(Vector2(x, y), 40, 9, c)
-		_elipse(Vector2(x + 20, y - 5), 24, 8, c)
-	# el rayo
+		_elipse(Vector2(x, y), 40, 8, c)
+		_elipse(Vector2(x + 20, y - 4), 24, 7, c)
 	if f > 0.2 and _rayo.camino.size() > 0:
+		draw_set_transform(Vector2(0, -20), 0, Vector2(1, 0.8))
 		draw_polyline(_rayo.camino, Color(1, 1, 1, f), 2)
 		draw_polyline(_rayo.rama, Color(1, 1, 1, f), 1)
-
-	# mar y olas
-	_rect(0, 120, W, 80, _col(C.mar, f))
-	var y := 124.0
-	while y < 175:
+		draw_set_transform(Vector2.ZERO)
+	# mar
+	_rect(0, HORIZONTE2, W, 70, _col(C.mar, f))
+	var y := HORIZONTE2 + 3
+	while y < 132:
 		var off := sin(t * 1.2 + y) * 10
 		var x := -20.0
 		while x < W:
 			_rect(x + off, y, 10, 1, _col(C.ola, f))
 			x += 28
 		y += 5
-	# niebla baja
-	for i in 5:
-		var x := fmod(i * 83 + t * 6, W + 160) - 80
-		var c := _col(C.niebla, f)
-		c.a = 0.18 + 0.1 * f
-		_elipse(Vector2(x, 132 + (i % 2) * 6), 70, 7, c)
+	# el barco se acerca a la costa: sale de detrás del cerro y crece
+	var esc := lerpf(0.3, 0.62, k)
+	draw_set_transform(Vector2(lerpf(184, 150, k), HORIZONTE2 + 2 + k * 4), 0, Vector2(esc, esc))
+	_barco(0, 0, Color("#05090b").lerp(Color("#33424a"), f))
+	draw_set_transform(Vector2.ZERO)
 
-	_acantilado(f)
-	_calavera(f)
+	# ojo izquierdo: la roca alta en el mar
+	var ojo := _col(C.ojo, f)
+	_poligono([Vector2(96, 99), Vector2(99, 84), Vector2(103, 72), Vector2(110, 63), Vector2(118, 59), Vector2(127, 62),
+		Vector2(134, 71), Vector2(138, 84), Vector2(140, 99)], ojo)
+	for i in 5:
+		_rect(98 + i * 9 + sin(t * 2 + i) * 2, 99 + sin(t * 3 + i) * 1.0, 6, 1, _col(C.espuma, f))
+	# ojo derecho con parche: el cerro y la casa oscura
+	_poligono([Vector2(172, 100), Vector2(184, 94), Vector2(200, 92), Vector2(232, 84), Vector2(262, 64), Vector2(262, 100)], ojo)
+	_poligono([Vector2(186, 95), Vector2(226, 93), Vector2(226, 74), Vector2(186, 75)], ojo)  # casa
+	_poligono([Vector2(181, 77), Vector2(205, 57), Vector2(231, 76)], ojo)                     # techo
+	_rect(213, 60, 4, 9, ojo)                                                                    # chimenea
+	# la nariz: un pino solo en medio
+	_pino(160, 118, 34, f)
+
+	# niebla baja y brillante detrás de los personajes (entre las piernas se ve claro: los dientes)
+	for i in 4:
+		var c := _col(C.bruma, f)
+		c.a = 0.75
+		_elipse(Vector2(160 + sin(t * 0.3 + i) * 10 + (i - 1.5) * 30, 140 + (i % 2) * 6), 60, 13, c)
+	_rect(96, 128, 128, 30, _col(C.bruma, f))
+
+	# los dientes: cuatro personajes de espaldas mirando el barco
+	_personajes(f)
 
 	# lluvia
 	var lineas := PackedVector2Array()
@@ -311,7 +362,104 @@ func _escena2() -> void:
 		lineas.append(Vector2(gx - d.l * 0.3, gy + d.l))
 	draw_multiline(lineas, _col(C.lluvia, f), 1)
 
-	_marco_bosque()
+	# --- el bosque que rodea el hueco: es el contorno de la calavera ---
+	_marco_calavera()
+
+
+const HORIZONTE2 := 98.0
+var _t_inicio2 := 0.0
+var _hueco := PackedVector2Array()
+var _hojas_borde := []
+
+
+func _preparar_hueco() -> void:
+	# forma del hueco: cráneo redondo arriba, pómulos y mandíbula abajo
+	for i in 25:
+		var a := PI + float(i) / 24.0 * PI
+		_hueco.append(Vector2(160 + cos(a) * 100, 72 + sin(a) * 62))
+	for p in [[257, 86], [248, 98], [234, 106], [227, 113], [225, 128], [221, 146], [212, 157],
+			[108, 157], [99, 146], [95, 128], [93, 113], [86, 106], [72, 98], [63, 86]]:
+		_hueco.append(Vector2(p[0], p[1]))
+	var r := RandomNumberGenerator.new()
+	r.seed = 321
+	for i in _hueco.size():
+		var a := _hueco[i]
+		var b := _hueco[(i + 1) % _hueco.size()]
+		for j in 3:
+			var p := a.lerp(b, r.randf())
+			_hojas_borde.append({"p": p + Vector2(r.randf() - 0.5, r.randf() - 0.5) * 4, "s": 3 + r.randf() * 4, "rot": r.randf() * TAU})
+
+
+func _marco_calavera() -> void:
+	if _hueco.is_empty():
+		_preparar_hueco()
+	var c := MARCO
+	var izq := PackedVector2Array([Vector2(-2, -2), Vector2(160, -2), Vector2(160, H + 2), Vector2(-2, H + 2)])
+	var der := PackedVector2Array([Vector2(160, -2), Vector2(W + 2, -2), Vector2(W + 2, H + 2), Vector2(160, H + 2)])
+	for lado in [izq, der]:
+		for parte in Geometry2D.clip_polygons(lado, _hueco):
+			draw_colored_polygon(parte, c)
+	# hojas sueltas en el borde para que no se vea liso
+	for h in _hojas_borde:
+		var p: Vector2 = h.p
+		var s: float = h.s
+		var pts := PackedVector2Array()
+		for i in 6:
+			var a: float = h.rot + i * TAU / 6
+			pts.append(p + Vector2(cos(a), sin(a)) * s * (1.0 if i % 2 == 0 else 0.5))
+		draw_colored_polygon(pts, c)
+	# troncos de los costados que dibujan las sienes
+	_poligono([Vector2(52, 200), Vector2(62, 120), Vector2(70, 100), Vector2(78, 104), Vector2(74, 130), Vector2(70, 200)], c)
+	_poligono([Vector2(268, 200), Vector2(258, 120), Vector2(250, 100), Vector2(242, 104), Vector2(246, 130), Vector2(250, 200)], c)
+	# la correa del parche: una rama que cruza en diagonal desde la casa hacia la frente
+	var viento := sin(t * 1.3) * 1.5
+	_curva(Vector2(70, 34), Vector2(130, 40 + viento), Vector2(196, 62), c, 3)
+	_curva(Vector2(222, 64), Vector2(242, 58 - viento), Vector2(256, 50), c, 2)
+	# ramitas que cuelgan del cráneo
+	for r in [[96, 22, 112, 40 + viento], [210, 16, 224, 34 - viento], [140, 10, 150, 22 + viento]]:
+		_curva(Vector2(r[0], r[1]), Vector2((r[0] + r[2]) / 2.0, r[1] + 2), Vector2(r[2], r[3]), c, 1)
+	# suelo oscuro donde pisan los personajes (la mandíbula)
+	_poligono([Vector2(90, 156), Vector2(230, 156), Vector2(230, 200), Vector2(90, 200)], c)
+
+
+func _personajes(f: float) -> void:
+	var piel := Color("#3a2a22")
+	var sombra := Color("#05080a")
+	# [centro x, color de ropa, alto, accesorio]
+	var gente := [[122, Color("#5a3d28"), 1.08, "sombrero"], [146, Color("#2e4566"), 0.92, "mochila"],
+		[173, Color("#355236"), 1.0, "farol"], [198, Color("#7a3a22"), 1.02, "pañuelo"]]
+	for g in gente:
+		var x: float = g[0]
+		var ropa: Color = (g[1] as Color).lerp(sombra, 0.65 - 0.45 * f)
+		var alto: float = g[2]
+		var pie := 157.0
+		var cad := pie - 18 * alto       # cadera
+		var hombro := cad - 17 * alto
+		var oscuro := Color("#06090a").lerp(Color("#2b3236"), f * 0.6)
+		# piernas: dejan un hueco claro entre ellas
+		_rect(x - 6, cad, 4, pie - cad, oscuro)
+		_rect(x + 2, cad, 4, pie - cad, oscuro)
+		# torso
+		_poligono([Vector2(x - 8, cad + 1), Vector2(x - 7, hombro + 2), Vector2(x - 4, hombro), Vector2(x + 4, hombro),
+			Vector2(x + 7, hombro + 2), Vector2(x + 8, cad + 1)], ropa)
+		# cabeza (de espaldas: pelo)
+		_elipse(Vector2(x, hombro - 4), 4, 4.5, Color("#120c08").lerp(piel, f * 0.4))
+		match g[3]:
+			"sombrero":
+				_poligono([Vector2(x - 8, hombro - 7), Vector2(x - 3, hombro - 12), Vector2(x, hombro - 9), Vector2(x + 3, hombro - 12), Vector2(x + 8, hombro - 7)], oscuro)
+			"mochila":
+				_rect(x - 5, hombro + 3, 10, 10, Color("#4a3a1c").lerp(sombra, 0.6 - 0.4 * f))
+				_rect(x - 4, hombro - 9, 8, 3, oscuro)  # gorra
+			"farol":
+				# brazo en alto con un farol encendido, apuntando al barco
+				_curva(Vector2(x - 6, hombro + 2), Vector2(x - 10, hombro - 6), Vector2(x - 9, hombro - 14), ropa, 2)
+				var luz := 0.7 + 0.3 * sin(t * 11) * sin(t * 5.3)
+				_elipse(Vector2(x - 9, hombro - 16), 6, 6, Color(1, 0.7, 0.3, 0.15 * luz))
+				_rect(x - 10, hombro - 17, 3, 3, Color(1, 0.78, 0.4, luz))
+			"pañuelo":
+				_rect(x - 4, hombro - 8, 8, 2, Color("#9a2a1e").lerp(sombra, 0.5 - 0.4 * f))
+				# brazo señalando el barco
+				_curva(Vector2(x - 6, hombro + 3), Vector2(x - 12, hombro - 2), Vector2(x - 17, hombro - 5), ropa, 2)
 
 
 func _pino(x: float, y: float, h: float, f: float) -> void:
@@ -321,101 +469,3 @@ func _pino(x: float, y: float, h: float, f: float) -> void:
 	_rect(x - 1, y - h / 3, 2, h / 3, c)
 
 
-func _acantilado(f: float) -> void:
-	# acantilado izquierdo con una cabaña torcida y pinos
-	_poligono([Vector2(0, 96), Vector2(22, 92), Vector2(48, 94), Vector2(70, 99), Vector2(88, 112), Vector2(96, 150), Vector2(0, 150)], _col(C.acantilado, f))
-	var cab := _col(C.cabana, f)
-	_poligono([Vector2(34, 94), Vector2(74, 96), Vector2(73, 78), Vector2(35, 77)], cab)
-	_poligono([Vector2(28, 79), Vector2(54, 62), Vector2(82, 80)], cab)
-	_rect(60, 64, 4, 8, cab)
-	for i in 6:
-		_rect(36 + i * 7, 94, 1, 8, cab)
-	var vela := 0.55 + 0.45 * sin(t * 9) * sin(t * 4.1)
-	_rect(44, 82, 5, 5, Color(1, (170 + 50 * vela) / 255.0, 0.27, 0.5 + 0.5 * vela))
-	_pino(14, 96, 34, f)
-	_pino(84, 106, 28, f)
-	_pino(26, 95, 22, f)
-	# orilla derecha con pinos
-	_poligono([Vector2(232, 140), Vector2(250, 116), Vector2(270, 112), Vector2(300, 118), Vector2(320, 112), Vector2(320, 150), Vector2(232, 150)], _col(C.acantilado, f))
-	_pino(262, 116, 24, f)
-	_pino(282, 118, 30, f)
-	_pino(304, 114, 20, f)
-
-
-func _mover(pts: PackedVector2Array, centro: Vector2) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for v in pts:
-		p.append(v + centro)
-	return p
-
-
-func _calavera(f: float) -> void:
-	var centro := Vector2(168, 98)
-	var roca := _col(C.roca, f)
-	var sombra := _col(C.roca_sombra, f)
-	var hueco := _col(C.hueco, f)
-	var forma := _mover(_contorno, centro)
-	draw_colored_polygon(forma, roca)
-	# sombra del lado derecho, recortada a la forma de la roca
-	var s := sombra
-	s.a = 0.55
-	for parte in Geometry2D.intersect_polygons(forma, _pts_elipse(centro + Vector2(30, 6), 28, 60)):
-		draw_colored_polygon(parte, s)
-	# manchas de musgo que rompen la forma
-	for m in _musgo:
-		_elipse(centro + Vector2(m.x, m.y), m.z, m.z * 0.6, _col(C.musgo, f))
-	for g in _grietas:
-		draw_polyline(g, sombra, 1)
-	# cuencas (cuevas), nariz y dientes de piedra
-	draw_colored_polygon(_mover(_ojo_izq, centro), hueco)
-	draw_colored_polygon(_mover(_ojo_der, centro), hueco)
-	_poligono([centro + Vector2(1, 15), centro + Vector2(-5, 27), centro + Vector2(1, 25), centro + Vector2(6, 28)], hueco)
-	_rect(centro.x - 22, centro.y + 35, 44, 9, hueco)
-	for i in _dientes.size():
-		var d = _dientes[i]
-		if i % 2:
-			_rect(centro.x + d.x, centro.y + 44 - d.h * 0.5, d.w, d.h * 0.5, roca)
-		else:
-			_rect(centro.x + d.x, centro.y + 35, d.w, d.h * 0.6, roca)
-	# un brillo rojizo en las cuencas, solo con el relámpago
-	if f > 0.5:
-		var a := (f - 0.5) * 1.6
-		_rect(centro.x - 19, centro.y + 5, 2, 2, Color(1, 0.27, 0.16, a))
-		_rect(centro.x + 18, centro.y + 6, 2, 2, Color(1, 0.27, 0.16, a))
-	# pinos sobre el cráneo: lo disimulan como un islote más
-	_pino(centro.x - 22, centro.y - 34, 18, f)
-	_pino(centro.x - 8, centro.y - 40, 24, f)
-	_pino(centro.x + 14, centro.y - 39, 16, f)
-	_pino(centro.x + 30, centro.y - 30, 12, f)
-	# rocas en la base y espuma
-	for b in [[-50, 150, 14, 7], [46, 151, 16, 8], [-28, 155, 12, 5], [24, 156, 14, 5]]:
-		_elipse(Vector2(centro.x + b[0], b[1]), b[2], b[3], roca)
-	for i in 9:
-		_rect(centro.x - 62 + i * 15 + sin(t * 2 + i) * 3, 152 + sin(t * 3 + i * 2) * 1.5, 8, 1, _col(C.espuma, f))
-
-
-func _marco_bosque() -> void:
-	# primer plano: troncos y ramas enmarcan la vista, como si espiaras desde el bosque
-	var c := MARCO
-	_poligono([Vector2(0, 0), Vector2(40, 0), Vector2(20, 30), Vector2(28, 70), Vector2(24, 110), Vector2(30, 150), Vector2(34, H), Vector2(0, H)], c)
-	_poligono([Vector2(W, 0), Vector2(W, H), Vector2(282, H), Vector2(288, 150), Vector2(296, 100), Vector2(290, 60), Vector2(302, 20), Vector2(280, 0)], c)
-	# copa en arco
-	var copa := PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, 30)])
-	for i in range(1, 12):
-		var k := i / 12.0
-		copa.append(Vector2(W, 30).lerp(Vector2(W / 2, -18), k).lerp(Vector2(W / 2, -18).lerp(Vector2(0, 36), k), k))
-	copa.append(Vector2(0, 36))
-	draw_colored_polygon(copa, c)
-	# ramas que se mecen con el viento
-	var viento := sin(t * 1.3) * 3
-	for r in [[24, 50, 70, 26 + viento, 3], [28, 80, 58, 70 + viento, 2], [292, 40, 240, 22 - viento, 3], [294, 70, 262, 60 - viento, 2], [60, 18, 96, 30 + viento, 2], [250, 14, 214, 28 - viento, 2]]:
-		var a := Vector2(r[0], r[1])
-		var b := Vector2(r[2], r[3])
-		_curva(a, Vector2((a.x + b.x) / 2, minf(a.y, b.y) - 6), b, c, r[4])
-		for k in 4:
-			var h := a.lerp(b, 0.45 + k * 0.17)
-			_poligono([h + Vector2(-6, 0), h + Vector2(-3, -4), h + Vector2(0, -1), h + Vector2(2, -5), h + Vector2(6, 0), h + Vector2(3, 5), h + Vector2(0, 2), h + Vector2(-3, 6)], c)
-	# suelo y matorrales
-	_poligono([Vector2(0, 172), Vector2(60, 166), Vector2(120, 176), Vector2(200, 170), Vector2(260, 166), Vector2(W, 174), Vector2(W, H), Vector2(0, H)], c)
-	for i in 12:
-		_elipse(Vector2(i * 29 + 6, 172 + (i % 3) * 3), 14, 7, c)
