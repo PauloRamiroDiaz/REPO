@@ -208,13 +208,13 @@ func _costa(base: float, c: Color) -> void:
 	_poligono([Vector2(0, base - 20), Vector2(14, base - 30), Vector2(30, base - 46), Vector2(44, base - 58), Vector2(56, base - 62),
 		Vector2(70, base - 58), Vector2(82, base - 46), Vector2(92, base - 40), Vector2(104, base - 26), Vector2(118, base - 16),
 		Vector2(136, base - 8), Vector2(156, base - 3), Vector2(172, base), Vector2(0, base)], c)
-	for p in [[18, base - 30, 14], [28, base - 44, 18], [38, base - 54, 16], [84, base - 44, 15], [96, base - 36, 12], [108, base - 22, 10]]:
+	for p in [[18, base - 30, 14], [28, base - 44, 18], [38, base - 54, 16], [84, base - 44, 15], [96, base - 36, 12], [138, base - 8, 9]]:
 		_pino_silueta(p[0], p[1], p[2], c)
-	# casa en lo alto del morro, con una ventana encendida
-	_poligono([Vector2(48, base - 60), Vector2(66, base - 60), Vector2(66, base - 70), Vector2(48, base - 70)], c)
-	_poligono([Vector2(45, base - 69), Vector2(57, base - 78), Vector2(69, base - 69)], c)
+	# casa en la ladera, más abajo y cerca de la costa, con una ventana encendida
+	_poligono([Vector2(112, base - 14), Vector2(130, base - 14), Vector2(130, base - 24), Vector2(112, base - 24)], c)
+	_poligono([Vector2(109, base - 23), Vector2(121, base - 32), Vector2(133, base - 23)], c)
 	var vela := 0.6 + 0.4 * sin(t * 9) * sin(t * 4.1)
-	_rect(52, base - 67, 2, 2, Color(1, (170 + 50 * vela) / 255.0, 0.3, vela))
+	_rect(116, base - 21, 2, 2, Color(1, (170 + 50 * vela) / 255.0, 0.3, vela))
 	# roca alta frente a la costa
 	_poligono([Vector2(176, base), Vector2(178, base - 14), Vector2(182, base - 24), Vector2(188, base - 29), Vector2(194, base - 27),
 		Vector2(198, base - 18), Vector2(201, base - 6), Vector2(204, base)], c)
@@ -340,6 +340,10 @@ func _escena2() -> void:
 	_poligono([Vector2(186, 95), Vector2(226, 93), Vector2(226, 74), Vector2(186, 75)], ojo)  # casa
 	_poligono([Vector2(181, 77), Vector2(205, 57), Vector2(231, 76)], ojo)                     # techo
 	_rect(213, 60, 4, 9, ojo)                                                                    # chimenea
+	# ventana con luz de vela, como en la primera escena
+	var vela := 0.6 + 0.4 * sin(t * 9) * sin(t * 4.1)
+	_elipse(Vector2(197, 83), 6, 5, Color(1, 0.7, 0.3, 0.12 * vela))
+	_rect(195, 81, 4, 4, Color(1, (170 + 50 * vela) / 255.0, 0.3, 0.55 + 0.45 * vela))
 	# la nariz: un pino solo en medio
 	_pino(160, 118, 34, f)
 

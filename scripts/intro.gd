@@ -22,7 +22,8 @@ var _texto1: Label
 var _texto2: Label
 var _titulo: Control
 var _titulo2: Control
-var _continuar: Label
+var _menu: HBoxContainer
+var _boton_nuevo: Button
 var _negro: ColorRect
 var _musica: AudioStreamPlayer
 var _olas: AudioStreamPlayer
@@ -65,15 +66,60 @@ func _armar_escena() -> void:
 	_texto2 = _narracion("...duerme una isla que ningún mapa se atreve a nombrar.", 44)
 	_titulo = _logo(24, 1.0)
 	_titulo2 = _logo(156, 0.6)
-	_continuar = _etiqueta("Pulsa una tecla o haz clic para continuar", _fuente(false, false), 6, Color("#f3e6bd"))
-	_continuar.position = Vector2(0, 190)
-	for nodo in [_texto1, _texto2, _titulo, _titulo2, _continuar]:
+	_armar_menu()
+	for nodo in [_texto1, _texto2, _titulo, _titulo2, _menu]:
 		nodo.modulate.a = 0.0
 	_negro = ColorRect.new()
 	_negro.color = Color.BLACK
 	_negro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_negro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_negro)
+
+
+func _armar_menu() -> void:
+	# Menú principal: aparece mientras el barco se acerca y relampaguea
+	_menu = HBoxContainer.new()
+	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu.add_theme_constant_override("separation", 28)
+	_menu.position = Vector2(0, 186)
+	_menu.add_theme_constant_override("separation", 24)
+	_menu.size = Vector2(320, 12)
+	_menu.visible = false
+	add_child(_menu)
+	_boton_nuevo = _boton("Nuevo", _al_nuevo)
+	var cargar := _boton("Cargar", func(): pass)
+	cargar.disabled = true  # todavía no hay partidas guardadas
+	cargar.tooltip_text = "Todavía no hay partidas guardadas"
+	_boton("Salir", func(): get_tree().quit())
+
+
+func _boton(texto: String, accion: Callable) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.flat = true
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_override("font", _fuente(false, true))
+	b.add_theme_font_size_override("font_size", 7)
+	b.add_theme_color_override("font_color", Color("#d8b060"))
+	b.add_theme_color_override("font_hover_color", Color("#fff3b0"))
+	b.add_theme_color_override("font_focus_color", Color("#fff3b0"))
+	b.add_theme_color_override("font_pressed_color", Color("#f2c14e"))
+	b.add_theme_color_override("font_disabled_color", Color(0.85, 0.75, 0.5, 0.35))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	b.add_theme_constant_override("outline_size", 2)
+	for estilo in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		b.add_theme_stylebox_override(estilo, StyleBoxEmpty.new())
+	b.pressed.connect(accion)
+	_menu.add_child(b)
+	return b
+
+
+func _al_nuevo() -> void:
+	if _terminando:
+		return
+	_terminando = true
+	for p in [_musica, _olas]:
+		create_tween().tween_property(p, "volume_db", -60.0, 2.0)
 
 
 func _fuente(cursiva: bool, negrita: bool) -> SystemFont:
@@ -115,6 +161,7 @@ func _logo(y: float, escala: float) -> Control:
 	caja.size = Vector2(320, 60)
 	caja.pivot_offset = Vector2(160, 30 * escala)
 	caja.position = Vector2(0, y)
+	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(caja)
 	var arriba := _etiqueta("E L   T E S O R O   D E", _fuente(false, false), int(9 * escala), Color("#d8c48a"))
 	arriba.reparent(caja, false)
@@ -176,10 +223,10 @@ func _process(delta: float) -> void:
 	_aparecer(_titulo, _entre(TITULO), delta, 0.4)
 	_titulo.scale = Vector2.ONE * lerpf(0.92, 1.0, clampf((t - TITULO.x) / 6.0, 0, 1))
 	_aparecer(_titulo2, t >= CAMBIO + 3 and not _terminando, delta, 0.35)
-	if t >= CONTINUAR and not _terminando:
-		_continuar.modulate.a = 0.6 + 0.4 * sin(t * 3.5)
-	else:
-		_aparecer(_continuar, false, delta, 2.0)
+	if t >= CONTINUAR and not _menu.visible:
+		_menu.visible = true
+		_boton_nuevo.grab_focus()
+	_aparecer(_menu, t >= CONTINUAR and not _terminando, delta, 0.8)
 
 	if t < CAMBIO:
 		_escenario.tormenta = smoothstep(TORMENTA.x, TORMENTA.y, t)
@@ -212,7 +259,3 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if t < CAMBIO:
 		t = CAMBIO  # salta directo a la escena de la tormenta
-	elif t >= CONTINUAR - 2 and not _terminando:
-		_terminando = true
-		for p in [_musica, _olas]:
-			create_tween().tween_property(p, "volume_db", -60.0, 2.0)
