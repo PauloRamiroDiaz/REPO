@@ -1,2 +1,5 @@
 .godot/
 *.tmp
+# Fondo de la intro: imagen con derechos de autor, solo en la laptop de Paulo (el repo es público)
+imagenes/fondo_intro.png
+imagenes/fondo_intro.png.import

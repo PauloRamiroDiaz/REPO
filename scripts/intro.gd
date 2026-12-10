@@ -4,6 +4,8 @@ extends Control
 
 ## Escena que se carga al terminar la intro.
 const SIGUIENTE_ESCENA := "res://escenas/primera_escena.tscn"
+## Imagen de fondo de la intro (si no existe, se usa la noche dibujada por código).
+const FONDO := "res://imagenes/fondo_intro.png"
 
 # Línea de tiempo, en segundos desde el inicio
 const TEXTO1 := Vector2(3, 8)
@@ -14,6 +16,8 @@ const CAMBIO := 26.0                # corte a la cala de la calavera
 const CONTINUAR := 32.0
 
 var t := 0.0
+var _con_imagen := false
+var _banda_logo: TextureRect
 var _terminando := false
 var _fundido_fin := 0.0
 
@@ -41,8 +45,10 @@ func _ready() -> void:
 			t = float(arg.substr(2))
 		elif arg.begins_with("captura="):
 			_captura = arg.substr(8)
-	if t >= CAMBIO:
+	if t >= CAMBIO and not _con_imagen:
 		_escenario.empezar_tormenta()
+	if _con_imagen:
+		_titulo.position.y = 112.0
 
 
 func _armar_escena() -> void:
@@ -58,7 +64,29 @@ func _armar_escena() -> void:
 	contenedor.add_child(vista)
 	_escenario = preload("res://scripts/escenario_intro.gd").new()
 	_escenario.relampago.connect(_al_relampago)
+	if ResourceLoader.exists(FONDO):
+		_escenario.fondo = load(FONDO)
+		_con_imagen = true
 	vista.add_child(_escenario)
+
+	# franja oscura sobre el logo original de la imagen, para poner encima el nuestro
+	_banda_logo = TextureRect.new()
+	var degradado := Gradient.new()
+	degradado.set_color(0, Color(0.01, 0.03, 0.03, 0.0))
+	degradado.set_color(1, Color(0.01, 0.03, 0.03, 1.0))
+	degradado.add_point(0.22, Color(0.01, 0.03, 0.03, 1.0))
+	var textura := GradientTexture2D.new()
+	textura.gradient = degradado
+	textura.fill_from = Vector2(0, 0)
+	textura.fill_to = Vector2(0, 1)
+	_banda_logo.texture = textura
+	_banda_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_banda_logo.stretch_mode = TextureRect.STRETCH_SCALE
+	_banda_logo.position = Vector2(0, 60)
+	_banda_logo.size = Vector2(320, 140)
+	_banda_logo.modulate.a = 0.0
+	_banda_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_banda_logo)
 
 	# Los textos van encima, en alta resolución
 	_texto1 = _narracion("Bajo la luna del mar Caribe...", 28)
@@ -170,6 +198,9 @@ func _entre(r: Vector2) -> bool:
 func _process(delta: float) -> void:
 	t += delta
 	_escenario.t = t
+	if _con_imagen:
+		_process_imagen(delta)
+		return
 
 	_aparecer(_texto1, _entre(TEXTO1), delta)
 	_aparecer(_texto2, _entre(TEXTO2), delta)
@@ -206,13 +237,46 @@ func _process(delta: float) -> void:
 			get_tree().quit()
 
 
+# Versión con imagen: la cámara baja por el fondo, textos, y el título queda sobre la franja de abajo
+const IMG_TITULO := 15.5
+const IMG_CONTINUAR := 20.0
+
+func _process_imagen(delta: float) -> void:
+	_aparecer(_texto1, _entre(TEXTO1), delta)
+	_aparecer(_texto2, _entre(TEXTO2), delta)
+	_aparecer(_titulo, t >= IMG_TITULO and not _terminando, delta, 0.4)
+	_titulo.scale = Vector2.ONE * lerpf(0.92, 1.0, clampf((t - IMG_TITULO) / 6.0, 0, 1))
+	_banda_logo.modulate.a = clampf((t - 12.0) / 3.0, 0, 1)
+	if t >= IMG_CONTINUAR and not _terminando:
+		_continuar.modulate.a = 0.6 + 0.4 * sin(t * 3.5)
+	else:
+		_aparecer(_continuar, false, delta, 2.0)
+	_negro.color.a = clampf(maxf(1.0 - t / 3.0, _fundido_fin), 0, 1)
+	if _terminando:
+		_fundido_fin = minf(1.0, _fundido_fin + delta / 2.0)
+		if _fundido_fin >= 1.0:
+			get_tree().change_scene_to_file(SIGUIENTE_ESCENA)
+	_capturar()
+
+
+func _capturar() -> void:
+	if _captura != "":
+		_cuadros += 1
+		if _cuadros == 20:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(_captura)
+			get_tree().quit()
+
+
 func _unhandled_input(evento: InputEvent) -> void:
 	var pulsado := (evento is InputEventKey or evento is InputEventMouseButton) and evento.is_pressed() and not evento.is_echo()
 	if not pulsado:
 		return
-	if t < CAMBIO:
-		t = CAMBIO  # salta directo a la escena de la tormenta
-	elif t >= CONTINUAR - 2 and not _terminando:
+	var salto := IMG_TITULO if _con_imagen else CAMBIO
+	var fin := IMG_CONTINUAR if _con_imagen else CONTINUAR
+	if t < salto:
+		t = salto  # salta al final de la bajada (o a la tormenta)
+	elif t >= fin - 2 and not _terminando:
 		_terminando = true
 		for p in [_musica, _olas]:
 			create_tween().tween_property(p, "volume_db", -60.0, 2.0)
