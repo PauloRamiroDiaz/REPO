@@ -246,7 +246,7 @@ func _process_imagen(delta: float) -> void:
 	_aparecer(_texto2, _entre(TEXTO2), delta)
 	_aparecer(_titulo, t >= IMG_TITULO and not _terminando, delta, 0.4)
 	_titulo.scale = Vector2.ONE * lerpf(0.92, 1.0, clampf((t - IMG_TITULO) / 6.0, 0, 1))
-	_banda_logo.modulate.a = clampf((t - 12.0) / 3.0, 0, 1)
+	_banda_logo.modulate.a = 0.0  # ya no hace falta: la imagen viene sin el logo original
 	if t >= IMG_CONTINUAR and not _terminando:
 		_continuar.modulate.a = 0.6 + 0.4 * sin(t * 3.5)
 	else:
